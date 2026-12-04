@@ -9,6 +9,7 @@ import {
   View,
 } from "react-native";
 import { getShifts, getTeams, login } from "../lib/api";
+import { colors, radius, shadows, spacing, typography } from "../theme";
 
 type Team = { id: string; name: string; role: string };
 type Shift = { id: string; startsAt: string; endsAt: string };
@@ -54,20 +55,25 @@ export default function HomeScreen() {
   if (selected) {
     return (
       <View style={styles.container}>
-        <Pressable onPress={() => setSelected(null)} accessibilityRole="button" accessibilityLabel="Back to teams">
+        <Pressable
+          onPress={() => setSelected(null)}
+          style={styles.backButton}
+          accessibilityRole="button"
+          accessibilityLabel="Back to teams"
+        >
           <Text style={styles.link}>Back to teams</Text>
         </Pressable>
         <Text style={styles.title}>{selected.name}</Text>
         <FlatList
           data={shifts}
           keyExtractor={(s) => s.id}
-          ListEmptyComponent={<Text style={styles.text}>No shifts yet.</Text>}
+          ListEmptyComponent={<Text style={styles.body}>No shifts yet.</Text>}
           renderItem={({ item }) => (
             <View style={styles.card}>
-              <Text style={styles.text}>
+              <Text style={styles.cardTitle}>
                 {new Date(item.startsAt).toLocaleString()}
               </Text>
-              <Text style={styles.textSmall}>
+              <Text style={styles.cardSub}>
                 until {new Date(item.endsAt).toLocaleString()}
               </Text>
             </View>
@@ -82,13 +88,15 @@ export default function HomeScreen() {
     return (
       <View style={styles.container}>
         <Text style={styles.title}>Hello, {userName}</Text>
-        <Text style={styles.text}>Your teams</Text>
+        <Text style={styles.body}>Your teams</Text>
         {error ? <Text style={styles.error}>{error}</Text> : null}
-        {loading ? <ActivityIndicator style={{ marginTop: 16 }} /> : null}
+        {loading ? (
+          <ActivityIndicator style={{ marginTop: spacing.md }} color={colors.primary} />
+        ) : null}
         <FlatList
           data={teams}
           keyExtractor={(t) => t.id}
-          ListEmptyComponent={<Text style={styles.text}>No teams yet.</Text>}
+          ListEmptyComponent={<Text style={styles.body}>No teams yet.</Text>}
           renderItem={({ item }) => (
             <Pressable
               style={styles.card}
@@ -96,8 +104,8 @@ export default function HomeScreen() {
               accessibilityRole="button"
               accessibilityLabel={`Open ${item.name}`}
             >
-              <Text style={styles.text}>{item.name}</Text>
-              <Text style={styles.textSmall}>{item.role}</Text>
+              <Text style={styles.cardTitle}>{item.name}</Text>
+              <Text style={styles.cardSub}>{item.role}</Text>
             </Pressable>
           )}
         />
@@ -108,23 +116,25 @@ export default function HomeScreen() {
   // Screen 1: login
   return (
     <View style={styles.container}>
-      <Text style={styles.title}>Rota</Text>
+      <Text style={styles.display}>Rota</Text>
       <TextInput
         style={styles.input}
         placeholder="Email"
-        placeholderTextColor="#888888"
+        placeholderTextColor={colors.onSurfaceVariant}
         autoCapitalize="none"
         keyboardType="email-address"
         value={email}
         onChangeText={setEmail}
+        accessibilityLabel="Email"
       />
       <TextInput
         style={styles.input}
         placeholder="Password"
-        placeholderTextColor="#888888"
+        placeholderTextColor={colors.onSurfaceVariant}
         secureTextEntry
         value={password}
         onChangeText={setPassword}
+        accessibilityLabel="Password"
       />
       {error ? <Text style={styles.error}>{error}</Text> : null}
       <Pressable
@@ -135,7 +145,7 @@ export default function HomeScreen() {
         accessibilityLabel="Log in"
       >
         {loading ? (
-          <ActivityIndicator color="#ffffff" />
+          <ActivityIndicator color={colors.onPrimary} />
         ) : (
           <Text style={styles.buttonText}>Log in</Text>
         )}
@@ -145,36 +155,60 @@ export default function HomeScreen() {
 }
 
 const styles = StyleSheet.create({
-  container: { flex: 1, padding: 24, paddingTop: 72, backgroundColor: "#ffffff" },
-  title: { fontSize: 28, fontWeight: "700", marginBottom: 16, color: "#111111" },
-  text: { fontSize: 16, color: "#111111" },
-  textSmall: { fontSize: 14, color: "#555555", marginTop: 4 },
-  link: { fontSize: 16, color: "#1a56db", marginBottom: 12 },
+  container: {
+    flex: 1,
+    padding: spacing.lg,
+    paddingTop: spacing.xl * 2,
+    backgroundColor: colors.surface,
+  },
+  display: {
+    ...typography.displayMedium,
+    color: colors.primary,
+    marginBottom: spacing.lg,
+  },
+  title: {
+    ...typography.headlineLarge,
+    color: colors.primary,
+    marginBottom: spacing.md,
+  },
+  body: { ...typography.bodyLarge, color: colors.onSurface },
+  link: { ...typography.labelLarge, color: colors.secondary },
+  backButton: { minHeight: 44, justifyContent: "center", marginBottom: spacing.sm },
   card: {
-    borderWidth: 1,
-    borderColor: "#dddddd",
-    borderRadius: 8,
-    padding: 14,
-    marginTop: 12,
+    backgroundColor: colors.surfaceVariant,
+    borderRadius: radius.md,
+    padding: spacing.md,
+    marginTop: spacing.md,
+    ...shadows.small,
+  },
+  cardTitle: { ...typography.titleLarge, color: colors.onSurface },
+  cardSub: {
+    ...typography.bodyMedium,
+    color: colors.onSurfaceVariant,
+    marginTop: spacing.xs,
   },
   input: {
+    ...typography.bodyLarge,
     borderWidth: 1,
-    borderColor: "#cccccc",
-    borderRadius: 8,
-    padding: 12,
-    marginBottom: 12,
-    fontSize: 16,
-    color: "#111111",
+    borderColor: colors.onSurfaceVariant,
+    borderRadius: radius.md,
+    padding: spacing.md,
+    marginBottom: spacing.md,
+    color: colors.onSurface,
   },
-  error: { color: "#b00020", marginVertical: 8 },
+  error: {
+    ...typography.bodyMedium,
+    color: colors.error,
+    marginVertical: spacing.sm,
+  },
   button: {
-    backgroundColor: "#1a56db",
-    borderRadius: 8,
-    padding: 14,
+    backgroundColor: colors.primary,
+    borderRadius: radius.md,
+    padding: spacing.md,
     alignItems: "center",
-    minHeight: 48,
     justifyContent: "center",
+    minHeight: 48,
   },
   buttonDisabled: { opacity: 0.6 },
-  buttonText: { color: "#ffffff", fontSize: 16, fontWeight: "600" },
+  buttonText: { ...typography.button, color: colors.onPrimary },
 });
