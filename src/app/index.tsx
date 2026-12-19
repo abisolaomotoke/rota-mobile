@@ -9,21 +9,27 @@ import {
   View,
 } from "react-native";
 import { FeedList } from "../components/FeedList";
-import { getShifts, getTeams, login } from "../lib/api";
+import { ShiftList } from "../components/ShiftList";
+import { getTeams, login } from "../lib/api";
+import { useSession } from "../store/session";
 import { colors, radius, shadows, spacing, typography } from "../theme";
 
 type Team = { id: string; name: string; role: string };
-type Shift = { id: string; startsAt: string; endsAt: string };
 
 export default function HomeScreen() {
+  // CLIENT STATE: what only the app knows (who I am, which team is open)
+  const userId = useSession((s) => s.userId);
+  const userName = useSession((s) => s.userName);
+  const selected = useSession((s) => s.selectedTeam);
+  const setUser = useSession((s) => s.setUser);
+  const selectTeam = useSession((s) => s.selectTeam);
+
+  // Small screen-only state: the login form and which tab is open
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
-  const [userName, setUserName] = useState("");
   const [teams, setTeams] = useState<Team[]>([]);
-  const [selected, setSelected] = useState<Team | null>(null);
-  const [shifts, setShifts] = useState<Shift[]>([]);
   const [tab, setTab] = useState<"shifts" | "activity">("shifts");
 
   async function handleLogin() {
@@ -31,7 +37,7 @@ export default function HomeScreen() {
     setLoading(true);
     try {
       const user = await login(email.trim(), password);
-      setUserName(user.name);
+      setUser(user.id, user.name);
       setTeams(await getTeams());
     } catch (e) {
       setError(e instanceof Error ? e.message : "Something went wrong");
@@ -40,18 +46,9 @@ export default function HomeScreen() {
     }
   }
 
-  async function openTeam(team: Team) {
-    setError("");
-    setLoading(true);
-    try {
-      setShifts(await getShifts(team.id));
-      setSelected(team);
-      setTab("shifts");
-    } catch (e) {
-      setError(e instanceof Error ? e.message : "Something went wrong");
-    } finally {
-      setLoading(false);
-    }
+  function openTeam(team: Team) {
+    setTab("shifts");
+    selectTeam(team);
   }
 
   // Screen 3: the shifts and activity of one team
@@ -59,7 +56,7 @@ export default function HomeScreen() {
     return (
       <View style={styles.container}>
         <Pressable
-          onPress={() => setSelected(null)}
+          onPress={() => selectTeam(null)}
           style={styles.backButton}
           accessibilityRole="button"
           accessibilityLabel="Back to teams"
@@ -84,21 +81,7 @@ export default function HomeScreen() {
         </View>
         <View style={styles.listArea}>
           {tab === "shifts" ? (
-            <FlatList
-              data={shifts}
-              keyExtractor={(s) => s.id}
-              ListEmptyComponent={<Text style={styles.body}>No shifts yet.</Text>}
-              renderItem={({ item }) => (
-                <View style={styles.card}>
-                  <Text style={styles.cardTitle}>
-                    {new Date(item.startsAt).toLocaleString()}
-                  </Text>
-                  <Text style={styles.cardSub}>
-                    until {new Date(item.endsAt).toLocaleString()}
-                  </Text>
-                </View>
-              )}
-            />
+            <ShiftList teamId={selected.id} userId={userId} />
           ) : (
             <FeedList teamId={selected.id} />
           )}

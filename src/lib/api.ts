@@ -84,30 +84,42 @@ function refreshSession() {
     return refreshing;
 }
 
-async function send(path: string) {
+async function send(method: string, path: string, body?: unknown) {
     const token = await getToken();
     return fetch(`${API_URL}${path}`, {
-        headers: { Authorization: `Bearer ${token}` },
+        method,
+        headers: {
+            Authorization: `Bearer ${token}`,
+            ...(body !== undefined ? { "Content-Type": "application/json" } : {}),
+        },
+        ...(body !== undefined ? { body: JSON.stringify(body) } : {}),
     });
 }
 
-// Ask the server a question. If the key expired, refresh once and try again.
-async function authedGet(path: string) {
-    let res = await send(path);
+// Ask the server something, with any method. If the key expired, refresh once
+// and try again. A 401 means the server did NOT process the request, so the
+// second try cannot do the action twice.
+async function authedRequest(method: string, path: string, body?: unknown) {
+    let res = await send(method, path, body);
 
     if (res.status === 401) {
         const refreshed = await refreshSession();
         if (!refreshed) {
             throw new Error("Please log in again");
         }
-        res = await send(path);
+        res = await send(method, path, body);
     }
 
-    const data = await res.json();
+    const data = await res.json().catch(() => ({}));
     if (!res.ok) {
         throw new Error(data.error ?? "Request failed");
     }
     return data;
+}
+
+// Reading is the same as before
+async function authedGet(path: string) {
+    return authedRequest("GET", path);
 }
 
 // The teams I belong to
@@ -141,4 +153,48 @@ export async function getFeed(teamId: string, cursor?: string) {
         : "?limit=20";
     const data = await authedGet(`/teams/${teamId}/feed${query}`);
     return data as { items: FeedItem[]; nextCursor: string | null };
+}
+
+export type MySwap = { id: string; shiftId: string; createdAt: string };
+
+export type PendingSwap = {
+    id: string;
+    shiftId: string;
+    requestedBy: string;
+    status: string;
+    createdAt: string;
+};
+
+// The shifts where I already have an open swap request
+export async function getMySwaps(teamId: string) {
+    const data = await authedGet(`/teams/${teamId}/swap-requests/mine`);
+    return data.swaps as MySwap[];
+}
+
+// Ask to swap one of my shifts
+export async function requestSwap(teamId: string, shiftId: string) {
+    const data = await authedRequest(
+        "POST",
+        `/teams/${teamId}/shifts/${shiftId}/swap-requests`
+    );
+    return data.swap as { id: string };
+}
+
+// Managers and owners: the open requests of the whole team
+export async function getPendingSwaps(teamId: string) {
+    const data = await authedGet(`/teams/${teamId}/swap-requests`);
+    return data.swaps as PendingSwap[];
+}
+
+// Managers and owners: approve or reject a request
+export async function decideSwap(
+    teamId: string,
+    swapId: string,
+    decision: "APPROVED" | "REJECTED",
+    assignTo?: string
+) {
+    return authedRequest("PATCH", `/teams/${teamId}/swap-requests/${swapId}`, {
+        decision,
+        ...(assignTo ? { assignTo } : {}),
+    });
 }
