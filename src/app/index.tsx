@@ -8,6 +8,7 @@ import {
   TextInput,
   View,
 } from "react-native";
+import { FeedList } from "../components/FeedList";
 import { getShifts, getTeams, login } from "../lib/api";
 import { colors, radius, shadows, spacing, typography } from "../theme";
 
@@ -23,6 +24,7 @@ export default function HomeScreen() {
   const [teams, setTeams] = useState<Team[]>([]);
   const [selected, setSelected] = useState<Team | null>(null);
   const [shifts, setShifts] = useState<Shift[]>([]);
+  const [tab, setTab] = useState<"shifts" | "activity">("shifts");
 
   async function handleLogin() {
     setError("");
@@ -44,6 +46,7 @@ export default function HomeScreen() {
     try {
       setShifts(await getShifts(team.id));
       setSelected(team);
+      setTab("shifts");
     } catch (e) {
       setError(e instanceof Error ? e.message : "Something went wrong");
     } finally {
@@ -51,7 +54,7 @@ export default function HomeScreen() {
     }
   }
 
-  // Screen 3: the shifts of one team
+  // Screen 3: the shifts and activity of one team
   if (selected) {
     return (
       <View style={styles.container}>
@@ -64,21 +67,42 @@ export default function HomeScreen() {
           <Text style={styles.link}>Back to teams</Text>
         </Pressable>
         <Text style={styles.title}>{selected.name}</Text>
-        <FlatList
-          data={shifts}
-          keyExtractor={(s) => s.id}
-          ListEmptyComponent={<Text style={styles.body}>No shifts yet.</Text>}
-          renderItem={({ item }) => (
-            <View style={styles.card}>
-              <Text style={styles.cardTitle}>
-                {new Date(item.startsAt).toLocaleString()}
+        <View style={styles.tabs}>
+          {(["shifts", "activity"] as const).map((name) => (
+            <Pressable
+              key={name}
+              onPress={() => setTab(name)}
+              style={[styles.tab, tab === name && styles.tabActive]}
+              accessibilityRole="button"
+              accessibilityLabel={name === "shifts" ? "Show shifts" : "Show activity"}
+            >
+              <Text style={[styles.tabText, tab === name && styles.tabTextActive]}>
+                {name === "shifts" ? "Shifts" : "Activity"}
               </Text>
-              <Text style={styles.cardSub}>
-                until {new Date(item.endsAt).toLocaleString()}
-              </Text>
-            </View>
+            </Pressable>
+          ))}
+        </View>
+        <View style={styles.listArea}>
+          {tab === "shifts" ? (
+            <FlatList
+              data={shifts}
+              keyExtractor={(s) => s.id}
+              ListEmptyComponent={<Text style={styles.body}>No shifts yet.</Text>}
+              renderItem={({ item }) => (
+                <View style={styles.card}>
+                  <Text style={styles.cardTitle}>
+                    {new Date(item.startsAt).toLocaleString()}
+                  </Text>
+                  <Text style={styles.cardSub}>
+                    until {new Date(item.endsAt).toLocaleString()}
+                  </Text>
+                </View>
+              )}
+            />
+          ) : (
+            <FeedList teamId={selected.id} />
           )}
-        />
+        </View>
       </View>
     );
   }
@@ -174,6 +198,18 @@ const styles = StyleSheet.create({
   body: { ...typography.bodyLarge, color: colors.onSurface },
   link: { ...typography.labelLarge, color: colors.secondary },
   backButton: { minHeight: 44, justifyContent: "center", marginBottom: spacing.sm },
+  tabs: { flexDirection: "row", gap: spacing.sm, marginBottom: spacing.sm },
+  tab: {
+    minHeight: 44,
+    justifyContent: "center",
+    paddingHorizontal: spacing.md,
+    borderRadius: radius.full,
+    backgroundColor: colors.surfaceVariant,
+  },
+  tabActive: { backgroundColor: colors.primary },
+  tabText: { ...typography.labelLarge, color: colors.onSurface },
+  tabTextActive: { color: colors.onPrimary },
+  listArea: { flex: 1 },
   card: {
     backgroundColor: colors.surfaceVariant,
     borderRadius: radius.md,
