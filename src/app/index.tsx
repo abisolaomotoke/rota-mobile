@@ -10,6 +10,7 @@ import {
 } from "react-native";
 import { FeedList } from "../components/FeedList";
 import { ShiftList } from "../components/ShiftList";
+import { SwapRequests } from "../components/SwapRequests";
 import { getTeams, login } from "../lib/api";
 import { useSession } from "../store/session";
 import { colors, radius, shadows, spacing, typography } from "../theme";
@@ -30,7 +31,7 @@ export default function HomeScreen() {
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
   const [teams, setTeams] = useState<Team[]>([]);
-  const [tab, setTab] = useState<"shifts" | "activity">("shifts");
+  const [tab, setTab] = useState<"shifts" | "activity" | "requests">("shifts");
 
   async function handleLogin() {
     setError("");
@@ -53,6 +54,12 @@ export default function HomeScreen() {
 
   // Screen 3: the shifts and activity of one team
   if (selected) {
+    // Only owners and managers see the Requests tab
+    const canManage = selected.role === "OWNER" || selected.role === "MANAGER";
+    const tabNames: ("shifts" | "activity" | "requests")[] = canManage
+      ? ["shifts", "activity", "requests"]
+      : ["shifts", "activity"];
+    const tabLabels = { shifts: "Shifts", activity: "Activity", requests: "Requests" };
     return (
       <View style={styles.container}>
         <Pressable
@@ -65,16 +72,16 @@ export default function HomeScreen() {
         </Pressable>
         <Text style={styles.title}>{selected.name}</Text>
         <View style={styles.tabs}>
-          {(["shifts", "activity"] as const).map((name) => (
+          {tabNames.map((name) => (
             <Pressable
               key={name}
               onPress={() => setTab(name)}
               style={[styles.tab, tab === name && styles.tabActive]}
               accessibilityRole="button"
-              accessibilityLabel={name === "shifts" ? "Show shifts" : "Show activity"}
+              accessibilityLabel={`Show ${tabLabels[name].toLowerCase()}`}
             >
               <Text style={[styles.tabText, tab === name && styles.tabTextActive]}>
-                {name === "shifts" ? "Shifts" : "Activity"}
+                {tabLabels[name]}
               </Text>
             </Pressable>
           ))}
@@ -82,6 +89,8 @@ export default function HomeScreen() {
         <View style={styles.listArea}>
           {tab === "shifts" ? (
             <ShiftList teamId={selected.id} userId={userId} />
+          ) : tab === "requests" ? (
+            <SwapRequests teamId={selected.id} />
           ) : (
             <FeedList teamId={selected.id} />
           )}

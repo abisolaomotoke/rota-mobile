@@ -163,6 +163,10 @@ export type PendingSwap = {
     requestedBy: string;
     status: string;
     createdAt: string;
+    // New: added by the server so the manager can read the request
+    requesterName: string;
+    shiftStartsAt: string | null;
+    shiftEndsAt: string | null;
 };
 
 // The shifts where I already have an open swap request
